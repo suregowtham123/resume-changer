@@ -55,6 +55,7 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 OUTPUT_DIR.mkdir(exist_ok=True)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/outputs", StaticFiles(directory="outputs"), name="outputs")
 
 processor = ResumeProcessor()
 
@@ -166,6 +167,7 @@ async def process_resume(
             "original_ats_score": result["original_ats_score"],
             "modified_ats_score": result["modified_ats_score"],
             "output_file": result["output_file"],
+            "word_file": result.get("word_file"),  # Word file if available
             "matched_skills": result["matched_skills"]
         }
         

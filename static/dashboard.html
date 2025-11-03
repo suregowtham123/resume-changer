@@ -557,6 +557,7 @@
     <script>
         let currentUser = null;
         let outputFileName = '';
+        let wordFileName = '';
         let isRecording = false;
         
         // Check if user is logged in
@@ -836,8 +837,19 @@ getElementById('improvement').textContent = improvementText;
                         document.getElementById('feedbackSection').innerHTML = feedbackHTML;
                     }
                     
-                    // Store output file
+                    // Store output files
                     outputFileName = data.output_file;
+                    wordFileName = data.word_file || '';
+                    
+                    // Show/hide Word download button based on availability
+                    const wordBtn = document.getElementById('downloadWordBtn');
+                    if (wordFileName) {
+                        wordBtn.style.display = 'block';
+                        wordBtn.disabled = false;
+                    } else {
+                        // Keep button visible but show message on click
+                        wordBtn.style.display = 'block';
+                    }
                     
                     document.getElementById('result').style.display = 'block';
                 } else {
@@ -859,9 +871,14 @@ getElementById('improvement').textContent = improvementText;
         });
         
         document.getElementById('downloadWordBtn').addEventListener('click', () => {
-            if (outputFileName) {
-                const wordFileName = outputFileName.replace('.pdf', '.docx');
+            if (wordFileName) {
                 window.location.href = `/outputs/${wordFileName}`;
+            } else if (outputFileName) {
+                // Fallback: try replacing .pdf with .docx
+                const wordFile = outputFileName.replace('.pdf', '.docx');
+                window.location.href = `/outputs/${wordFile}`;
+            } else {
+                alert('Word file not available. Please regenerate your resume.');
             }
         });
         

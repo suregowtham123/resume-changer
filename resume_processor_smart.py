@@ -10,6 +10,14 @@ from resume_templates import ResumeTemplates
 from template_selector import TemplateSelector
 from language_converter import LanguageConverter
 
+# Try to import Word exporter
+try:
+    from word_exporter import WordExporter
+    WORD_AVAILABLE = True
+except ImportError:
+    WORD_AVAILABLE = False
+    print("⚠️ Word exporter not available")
+
 class SmartResumeProcessor:
     """Process resumes with templates and advanced ATS scoring - NO API calls"""
     
@@ -21,6 +29,13 @@ class SmartResumeProcessor:
         self.templates = ResumeTemplates()
         self.template_selector = TemplateSelector()
         self.language_converter = LanguageConverter()
+        
+        # Initialize Word exporter if available
+        if WORD_AVAILABLE:
+            self.word_exporter = WordExporter()
+            print("✅ Word exporter loaded")
+        else:
+            self.word_exporter = None
         
         # Try to load local Hugging Face model (optional)
         self.ai_model = None
@@ -118,16 +133,34 @@ class SmartResumeProcessor:
         output_filename = f"optimized_{Path(resume_path).stem}.pdf"
         output_path = Path("outputs") / output_filename
         
+        # Generate PDF
         self.pdf_generator.generate_pdf(
             content=modified_text,
             output_path=str(output_path),
             original_pdf_path=resume_path
         )
         
+        # Generate Word file as well
+        word_filename = None
+        if self.word_exporter:
+            word_filename = f"optimized_{Path(resume_path).stem}.docx"
+            word_path = Path("outputs") / word_filename
+            try:
+                self.word_exporter.generate_docx(
+                    content=modified_text,
+                    output_path=str(word_path),
+                    structure=structure
+                )
+                print(f"✅ Word file generated: {word_filename}")
+            except Exception as e:
+                print(f"⚠️ Could not generate Word file: {e}")
+                word_filename = None
+        
         return {
             "original_ats_score": round(original_ats_score, 1),
             "modified_ats_score": round(modified_ats_score, 1),
             "output_file": output_filename,
+            "word_file": word_filename,
             "matched_skills": matched_skills,
             "original_analysis": original_analysis,
             "optimized_analysis": optimized_analysis,
