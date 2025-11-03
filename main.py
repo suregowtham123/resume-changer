@@ -55,17 +55,32 @@ async def process_resume(
             target_skills=skills_list
         )
         
-        return JSONResponse(content={
+        # Prepare simplified response
+        response_data = {
             "success": True,
             "original_ats_score": result["original_ats_score"],
             "modified_ats_score": result["modified_ats_score"],
             "output_file": result["output_file"],
-            "matched_skills": result["matched_skills"],
-            "original_analysis": result.get("original_analysis"),
-            "optimized_analysis": result.get("optimized_analysis"),
-            "comparison": result.get("comparison"),
-            "template_used": result.get("template_used")
-        })
+            "matched_skills": result["matched_skills"]
+        }
+        
+        # Add advanced analysis if available (simplified)
+        if result.get("original_analysis"):
+            response_data["original_grade"] = result["original_analysis"].get("grade", "N/A")
+            response_data["original_feedback"] = result["original_analysis"].get("feedback", [])[:5]  # First 5 items
+        
+        if result.get("optimized_analysis"):
+            response_data["optimized_grade"] = result["optimized_analysis"].get("grade", "N/A")
+            response_data["optimized_feedback"] = result["optimized_analysis"].get("feedback", [])[:5]
+        
+        if result.get("comparison"):
+            response_data["improvement"] = result["comparison"].get("score_improvement", 0)
+            response_data["passes_ats"] = result["comparison"].get("now_passes_ats", False)
+        
+        if result.get("template_used"):
+            response_data["template_used"] = result["template_used"]
+        
+        return JSONResponse(content=response_data)
     
     except Exception as e:
         return JSONResponse(
