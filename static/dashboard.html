@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Changer - Complete Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        /* Auth Pages */
+        .auth-container {
+            max-width: 450px;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+        
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .input-with-voice {
+            position: relative;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .input-with-voice input {
+            flex: 1;
+        }
+        
+        .voice-btn {
+            width: 50px;
+            height: 48px;
+            background: #667eea;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .voice-btn:hover {
+            background: #5568d3;
+            transform: scale(1.05);
+        }
+        
+        .voice-btn:active {
+            background: #e74c3c;
+        }
+        
+        .voice-btn.recording {
+            background: #e74c3c;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .language-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .link-btn {
+            background: none;
+            color: #667eea;
+            text-decoration: underline;
+            font-size: 0.9em;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            display: block;
+            padding: 12px 15px;
+            background: #f5f5f5;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .file-input-label:hover {
+            background: #e8eaf6;
+            border-color: #764ba2;
+        }
+        
+        .file-name {
+            margin-top: 10px;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f0f4ff;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .score-container {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+        
+        .score-box {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            flex: 1;
+            margin: 0 10px;
+        }
+        
+        .score-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .score-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .helper-text {
+            font-size: 0.9em;
+            color: #999;
+            margin-top: 5px;
+        }
+        
+        .success-msg {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .error-msg {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .user-info {
+            text-align: right;
+            margin-bottom: 20px;
+            color: #666;
+        }
+        
+        .logout-btn {
+            display: inline-block;
+            padding: 8px 15px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 5px;
+            font-size: 0.9em;
+            cursor: pointer;
+            border: none;
+            width: auto;
+        }
+        
+        .skill-tag {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin: 5px 5px 5px 0;
+            font-size: 0.9em;
+        }
+        
+        .download-btn {
+            margin-top: 15px;
+            background: #27ae60;
+        }
+        
+        .download-btn:hover {
+            background: #229954;
+        }
+        
+        .feature-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Register Page -->
+    <div id="registerPage" class="page active">
+        <div class="container auth-container">
+            <h1>📄 Resume Changer</h1>
+            <p class="subtitle">Create Your Account</p>
+            
+            <div id="registerMessage"></div>
+            
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="regEmail">Email Address *</label>
+                    <input type="email" id="regEmail" required placeholder="your@email.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="regPassword">Password *</label>
+                    <input type="password" id="regPassword" required placeholder="Enter strong password">
+                    <p class="helper-text">Minimum 6 characters</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="regConfirmPassword">Confirm Password *</label>
+                    <input type="password" id="regConfirmPassword" required placeholder="Re-enter password">
+                </div>
+                
+                <button type="submit">Create Account</button>
+                <button type="button" class="link-btn" onclick="showPage('loginPage')">
+                    Already have an account? Login
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- OTP Verification Page -->
+    <div id="otpPage" class="page">
+        <div class="container auth-container">
+            <h1>✉️ Verify Email</h1>
+            <p class="subtitle">Enter the 6-digit code sent to your email</p>
+            
+            <div id="otpMessage"></div>
+            
+            <form id="otpForm">
+                <div class="form-group">
+                    <label for="otpCode">OTP Code *</label>
+                    <input type="text" id="otpCode" required maxlength="6" placeholder="123456" style="text-align: center; font-size: 1.5em; letter-spacing: 5px;">
+                    <p class="helper-text">Check your email for the code</p>
+                </div>
+                
+                <button type="submit">Verify & Continue</button>
+                <button type="button" class="link-btn" onclick="resendOTP()">
+                    Didn't receive code? Resend OTP
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Login Page -->
+    <div id="loginPage" class="page">
+        <div class="container auth-container">
+            <h1>📄 Resume Changer</h1>
+            <p class="subtitle">Login to Your Account</p>
+            
+            <div id="loginMessage"></div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">Email Address *</label>
+                    <input type="email" id="loginEmail" required placeholder="your@email.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="loginPassword">Password *</label>
+                    <input type="password" id="loginPassword" required placeholder="Enter password">
+                </div>
+                
+                <button type="submit">Login</button>
+                <button type="button" class="link-btn" onclick="showPage('registerPage')">
+                    Don't have an account? Register
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="page">
+        <div class="container">
+            <div class="user-info">
+                <span>Logged in as: <strong id="userEmail"></strong></span>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+            
+            <h1>📄 Resume Optimizer</h1>
+            <p class="subtitle">AI-Powered Resume Enhancement with 17+ Languages</p>
+            
+            <form id="resumeForm">
+                <div class="form-group">
+                    <label>Upload Resume * <span class="feature-badge">PDF/Word/Image</span></label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>
+                        <label for="resume" class="file-input-label">
+                            📎 Click to select your resume (PDF, Word, or Image)
+                        </label>
+                    </div>
+                    <div class="file-name" id="fileName"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="role">Target Role * <span class="feature-badge">🎤 Voice Enabled</span></label>
+                    <div class="input-with-voice">
+                        <input type="text" id="role" name="role" placeholder="e.g., Software Engineer, Data Scientist" required>
+                        <button type="button" class="voice-btn" id="voiceRole" title="Click to speak">🎤</button>
+                    </div>
+                    <p class="helper-text">Enter the job title you're targeting or use voice input</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="skills">Target Skills * <span class="feature-badge">🎤 Voice Enabled</span></label>
+                    <div class="input-with-voice">
+                        <textarea id="skills" name="skills" placeholder="e.g., Python, JavaScript, React, Machine Learning, SQL" required></textarea>
+                        <button type="button" class="voice-btn" id="voiceSkills" title="Click to speak">🎤</button>
+                    </div>
+                    <p class="helper-text">Comma-separated list of skills or use voice input</p>
+                </div>
+                
+                <div class="form-group">
+                    <label>🌐 Language Conversion <span class="feature-badge">17+ Languages</span></label>
+                    <div class="language-selector">
+                        <div>
+                            <label for="sourceLang">From Language:</label>
+                            <select id="sourceLang" name="source_lang">
+                                <option value="en" selected>English</option>
+                                <option value="fr">French</option>
+                                <option value="de">German</option>
+                                <option value="es">Spanish</option>
+                                <option value="it">Italian</option>
+                                <option value="pt">Portuguese</option>
+                                <option value="nl">Dutch</option>
+                                <option value="ru">Russian</option>
+                                <option value="zh">Chinese</option>
+                                <option value="ja">Japanese</option>
+                                <option value="ko">Korean</option>
+                                <option value="ar">Arabic</option>
+                                <option value="hi">Hindi</option>
+                                <option value="ta">Tamil</option>
+                                <option value="te">Telugu</option>
+                                <option value="bn">Bengali</option>
+                                <option value="mr">Marathi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="targetLang">To Language:</label>
+                            <select id="targetLang" name="target_lang">
+                                <option value="en" selected>English</option>
+                                <option value="fr">French</option>
+                                <option value="de">German</option>
+                                <option value="es">Spanish</option>
+                                <option value="it">Italian</option>
+                                <option value="pt">Portuguese</option>
+                                <option value="nl">Dutch</option>
+                                <option value="ru">Russian</option>
+                                <option value="zh">Chinese</option>
+                                <option value="ja">Japanese</option>
+                                <option value="ko">Korean</option>
+                                <option value="ar">Arabic</option>
+                                <option value="hi">Hindi</option>
+                                <option value="ta">Tamil</option>
+                                <option value="te">Telugu</option>
+                                <option value="bn">Bengali</option>
+                                <option value="mr">Marathi</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="helper-text">Translate your resume between languages while preserving structure</p>
+                </div>
+                
+                <button type="submit" id="submitBtn">✨ Transform My Resume</button>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 15px; color: #667eea; font-weight: 600;">
+                    Processing your resume with AI...<br>
+                    <small>Testing 5 templates, analyzing ATS score, optimizing content...</small>
+                </p>
+            </div>
+            
+            <div class="result" id="result" style="display: none;">
+                <h3>🎉 Resume Optimized Successfully!</h3>
+                
+                <div class="score-container">
+                    <div class="score-box">
+                        <div class="score-label">Original ATS Score</div>
+                        <div class="score-value" id="originalScore">--</div>
+                        <div id="originalGrade" style="color: #666; font-size: 0.9em;"></div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">Optimized ATS Score</div>
+                        <div class="score-value" id="modifiedScore">--</div>
+                        <div id="optimizedGrade" style="color: #666; font-size: 0.9em;"></div>
+                    </div>
+                </div>
+                
+                <div style="font-weight: bold; font-size: 1.2em; text-align: center; margin: 15px 0; color: #27ae60;" id="improvement"></div>
+                
+                <div id="templateInfo" style="text-align: center; margin: 15px 0; color: #667eea;"></div>
+                
+                <div id="languageInfo" style="text-align: center; margin: 15px 0; color: #764ba2;"></div>
+                
+                <div style="margin-top: 20px;">
+                    <strong>✅ Matched Skills from Your Resume:</strong>
+                    <div id="skillsList"></div>
+                </div>
+                
+                <div id="feedbackSection" style="margin-top: 20px;"></div>
+                
+                <button class="download-btn" id="downloadBtn">⬇️ Download Optimized Resume (PDF)</button>
+                <button class="download-btn" id="downloadWordBtn" style="background: #3498db;">📄 Download as Word (.docx)</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentUser = null;
+        let outputFileName = '';
+        let isRecording = false;
+        
+        // Check if user is logged in
+        function checkAuth() {
+            const user = localStorage.getItem('currentUser');
+            if (user) {
+                currentUser = JSON.parse(user);
+                showPage('dashboardPage');
+                document.getElementById('userEmail').textContent = currentUser.email;
+            } else {
+                showPage('registerPage');
+            }
+        }
+        
+        // Show specific page
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+        }
+        
+        // Register Form
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+            
+            if (password !== confirmPassword) {
+                showMessage('registerMessage', 'Passwords do not match!', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showMessage('registerMessage', 'Password must be at least 6 characters!', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    localStorage.setItem('tempEmail', email);
+                    localStorage.setItem('tempOTP', data.otp); // For demo only!
+                    showMessage('otpMessage', `OTP sent to your email! (Demo: ${data.otp})`, 'success');
+                    showPage('otpPage');
+                } else {
+                    showMessage('registerMessage', data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('registerMessage', 'Registration failed: ' + error.message, 'error');
+            }
+        });
+        
+        // OTP Verification
+        document.getElementById('otpForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = localStorage.getItem('tempEmail');
+            const otp = document.getElementById('otpCode').value;
+            
+            try {
+                const response = await fetch('/api/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, otp })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('loginMessage', 'Email verified! Please login.', 'success');
+                    document.getElementById('loginEmail').value = email;
+                    showPage('loginPage');
+                } else {
+                    showMessage('otpMessage', data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('otpMessage', 'Verification failed: ' + error.message, 'error');
+            }
+        });
+        
+        // Login Form
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentUser = { email: data.email, token: data.session_token };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    showPage('dashboardPage');
+                    document.getElementById('userEmail').textContent = email;
+                } else {
+                    showMessage('loginMessage', data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('loginMessage', 'Login failed: ' + error.message, 'error');
+            }
+        });
+        
+        // Logout
+        function logout() {
+            localStorage.removeItem('currentUser');
+            currentUser = null;
+            showPage('loginPage');
+        }
+        
+        // Resend OTP
+        async function resendOTP() {
+            const email = localStorage.getItem('tempEmail');
+            try {
+                const response = await fetch('/api/resend-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('otpMessage', `New OTP sent! (Demo: ${data.otp})`, 'success');
+                } else {
+                    showMessage('otpMessage', data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('otpMessage', 'Failed to resend OTP', 'error');
+            }
+        }
+        
+        // Show Message Helper
+        function showMessage(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.className = type === 'success' ? 'success-msg' : 'error-msg';
+            element.textContent = message;
+            element.style.display = 'block';
+        }
+        
+        // File Input
+        document.getElementById('resume').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                document.getElementById('fileName').textContent = `Selected: ${e.target.files[0].name}`;
+            }
+        });
+        
+        // Voice Input (Simulated - needs browser SpeechRecognition API)
+        function setupVoiceInput(buttonId, inputId) {
+            document.getElementById(buttonId).addEventListener('click', function() {
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    const recognition = new SpeechRecognition();
+                    
+                    recognition.lang = 'en-US';
+                    recognition.continuous = false;
+                    recognition.interimResults = false;
+                    
+                    this.classList.add('recording');
+                    
+                    recognition.onresult = (event) => {
+                        const transcript = event.results[0][0].transcript;
+                        document.getElementById(inputId).value = transcript;
+                        this.classList.remove('recording');
+                    };
+                    
+                    recognition.onerror = () => {
+                        this.classList.remove('recording');
+                        alert('Voice input failed. Please try again or type manually.');
+                    };
+                    
+                    recognition.onend = () => {
+                        this.classList.remove('recording');
+                    };
+                    
+                    recognition.start();
+                } else {
+                    alert('Voice input not supported in your browser. Please use Chrome or Edge.');
+                }
+            });
+        }
+        
+        setupVoiceInput('voiceRole', 'role');
+        setupVoiceInput('voiceSkills', 'skills');
+        
+        // Resume Form Submission
+        document.getElementById('resumeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('role', document.getElementById('role').value);
+            formData.append('skills', document.getElementById('skills').value);
+            formData.append('resume', document.getElementById('resume').files[0]);
+            formData.append('source_lang', document.getElementById('sourceLang').value);
+            formData.append('target_lang', document.getElementById('targetLang').value);
+            
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/process-resume', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Display scores
+                    document.getElementById('originalScore').textContent = data.original_ats_score;
+                    document.getElementById('modifiedScore').textContent = data.modified_ats_score;
+                    document.getElementById('originalGrade').textContent = data.original_grade || '';
+                    document.getElementById('optimizedGrade').textContent = data.optimized_grade || '';
+                    
+                    // Calculate improvement
+                    const improvement = data.modified_ats_score - data.original_ats_score;
+                    const improvementText = improvement > 0 
+                        ? `🚀 Improved by ${improvement.toFixed(1)} points!` 
+                        : improvement < 0 
+                        ? `Score changed by ${improvement.toFixed(1)} points` 
+                        : '✓ Score maintained';
+                    document.
+getElementById('improvement').textContent = improvementText;
+                    
+                    // Template info
+                    if (data.template_used) {
+                        document.getElementById('templateInfo').textContent = 
+                            `📋 Best Template Selected: ${data.template_used}`;
+                    }
+                    
+                    // Language conversion info
+                    const sourceLang = document.getElementById('sourceLang').options[document.getElementById('sourceLang').selectedIndex].text;
+                    const targetLang = document.getElementById('targetLang').options[document.getElementById('targetLang').selectedIndex].text;
+                    if (sourceLang !== targetLang) {
+                        document.getElementById('languageInfo').textContent = 
+                            `🌐 Translated: ${sourceLang} → ${targetLang}`;
+                    } else {
+                        document.getElementById('languageInfo').textContent = '';
+                    }
+                    
+                    // Skills
+                    const skillsList = document.getElementById('skillsList');
+                    skillsList.innerHTML = '';
+                    if (data.matched_skills && data.matched_skills.length > 0) {
+                        data.matched_skills.forEach(skill => {
+                            const tag = document.createElement('span');
+                            tag.className = 'skill-tag';
+                            tag.textContent = skill;
+                            skillsList.appendChild(tag);
+                        });
+                    }
+                    
+                    // Feedback
+                    if (data.improvements_made && data.improvements_made.length > 0) {
+                        let feedbackHTML = '<strong>✅ Improvements Made:</strong><ul>';
+                        data.improvements_made.slice(0, 5).forEach(imp => {
+                            feedbackHTML += `<li>${imp}</li>`;
+                        });
+                        feedbackHTML += '</ul>';
+                        document.getElementById('feedbackSection').innerHTML = feedbackHTML;
+                    }
+                    
+                    // Store output file
+                    outputFileName = data.output_file;
+                    
+                    document.getElementById('result').style.display = 'block';
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                alert('Failed to process resume: ' + error.message);
+            } finally {
+                document.getElementById('submitBtn').disabled = false;
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+        
+        // Download buttons
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            if (outputFileName) {
+                window.location.href = `/outputs/${outputFileName}`;
+            }
+        });
+        
+        document.getElementById('downloadWordBtn').addEventListener('click', () => {
+            if (outputFileName) {
+                const wordFileName = outputFileName.replace('.pdf', '.docx');
+                window.location.href = `/outputs/${wordFileName}`;
+            }
+        });
+        
+        // Initialize
+        checkAuth();
+    </script>
+</body>
+</html>

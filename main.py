@@ -2,6 +2,7 @@ from fastapi import FastAPI, File, UploadFile, Form
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 import os
 import shutil
 from pathlib import Path
@@ -13,7 +14,32 @@ except ImportError:
     except ImportError:
         from resume_processor_simple import ResumeProcessor
 
+# Import authentication manager
+try:
+    from auth_manager import AuthManager
+    auth_manager = AuthManager()
+    AUTH_AVAILABLE = True
+except ImportError:
+    AUTH_AVAILABLE = False
+    print("⚠️ Authentication module not available")
+
 app = FastAPI(title="Resume Changer API")
+
+# Pydantic models for authentication
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class OTPRequest(BaseModel):
+    email: str
+    otp: str
+
+class ResendOTPRequest(BaseModel):
+    email: str
 
 app.add_middleware(
     CORSMiddleware,
@@ -34,13 +60,92 @@ processor = ResumeProcessor()
 
 @app.get("/")
 async def root():
+    # Try to serve dashboard.html if it exists, otherwise fall back to index.html
+    dashboard_path = Path("static/dashboard.html")
+    if dashboard_path.exists():
+        return FileResponse("static/dashboard.html")
     return FileResponse("static/index.html")
+
+# Authentication Endpoints
+@app.post("/api/register")
+async def register(request: RegisterRequest):
+    """Register a new user"""
+    if not AUTH_AVAILABLE:
+        return JSONResponse({
+            "success": False,
+            "message": "Authentication not available"
+        }, status_code=503)
+    
+    try:
+        result = auth_manager.register_user(request.email, request.password)
+        return JSONResponse(result)
+    except Exception as e:
+        return JSONResponse({
+            "success": False,
+            "message": f"Registration failed: {str(e)}"
+        }, status_code=500)
+
+@app.post("/api/verify-otp")
+async def verify_otp(request: OTPRequest):
+    """Verify OTP for user registration"""
+    if not AUTH_AVAILABLE:
+        return JSONResponse({
+            "success": False,
+            "message": "Authentication not available"
+        }, status_code=503)
+    
+    try:
+        result = auth_manager.verify_otp(request.email, request.otp)
+        return JSONResponse(result)
+    except Exception as e:
+        return JSONResponse({
+            "success": False,
+            "message": f"Verification failed: {str(e)}"
+        }, status_code=500)
+
+@app.post("/api/login")
+async def login(request: LoginRequest):
+    """Login user"""
+    if not AUTH_AVAILABLE:
+        return JSONResponse({
+            "success": False,
+            "message": "Authentication not available"
+        }, status_code=503)
+    
+    try:
+        result = auth_manager.login(request.email, request.password)
+        return JSONResponse(result)
+    except Exception as e:
+        return JSONResponse({
+            "success": False,
+            "message": f"Login failed: {str(e)}"
+        }, status_code=500)
+
+@app.post("/api/resend-otp")
+async def resend_otp(request: ResendOTPRequest):
+    """Resend OTP to user"""
+    if not AUTH_AVAILABLE:
+        return JSONResponse({
+            "success": False,
+            "message": "Authentication not available"
+        }, status_code=503)
+    
+    try:
+        result = auth_manager.resend_otp(request.email)
+        return JSONResponse(result)
+    except Exception as e:
+        return JSONResponse({
+            "success": False,
+            "message": f"Resend failed: {str(e)}"
+        }, status_code=500)
 
 @app.post("/api/process-resume")
 async def process_resume(
     role: str = Form(...),
     skills: str = Form(...),
-    resume: UploadFile = File(...)
+    resume: UploadFile = File(...),
+    source_lang: str = Form("en"),
+    target_lang: str = Form("en")
 ):
     try:
         skills_list = [s.strip() for s in skills.split(",")]
