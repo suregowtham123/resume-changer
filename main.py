@@ -6,9 +6,12 @@ import os
 import shutil
 from pathlib import Path
 try:
-    from resume_processor import ResumeProcessor
+    from resume_processor_smart import SmartResumeProcessor as ResumeProcessor
 except ImportError:
-    from resume_processor_simple import ResumeProcessor
+    try:
+        from resume_processor import ResumeProcessor
+    except ImportError:
+        from resume_processor_simple import ResumeProcessor
 
 app = FastAPI(title="Resume Changer API")
 

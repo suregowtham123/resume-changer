@@ -8,6 +8,7 @@ import pdfplumber
 
 class PDFGenerator:
     def generate_pdf(self, content: str, output_path: str, original_pdf_path: str = None):
+        """Generate PDF with professional formatting"""
         doc = SimpleDocTemplate(
             output_path,
             pagesize=letter,
