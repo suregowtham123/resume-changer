@@ -9,15 +9,33 @@ from ats_scorer_advanced import AdvancedATSScorer
 from resume_templates import ResumeTemplates
 
 class SmartResumeProcessor:
-    """Process resumes with templates and advanced ATS scoring"""
+    """Process resumes with templates and advanced ATS scoring - NO API calls"""
     
     def __init__(self):
-        print("Smart Resume Processor initialized (template + ATS mode)")
+        print("Smart Resume Processor initialized (Local AI mode - NO APIs)")
         self.pdf_generator = PDFGenerator()
         self.ats_scorer = ATSScorer()
         self.advanced_scorer = AdvancedATSScorer()
         self.templates = ResumeTemplates()
-        print("PDF libraries, templates, and advanced ATS scorer loaded successfully")
+        
+        # Try to load local Hugging Face model (optional)
+        self.ai_model = None
+        try:
+            print("Attempting to load local Hugging Face model...")
+            from transformers import pipeline, AutoTokenizer, AutoModelForSeq2SeqLM
+            
+            # Use smaller, faster model for summary enhancement
+            model_name = "facebook/bart-large-cnn"
+            self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+            self.model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
+            self.ai_model = pipeline("summarization", model=self.model, tokenizer=self.tokenizer)
+            print("✅ Local Hugging Face model loaded successfully!")
+        except Exception as e:
+            print(f"⚠️ Could not load AI model (will use rule-based optimization): {e}")
+            self.ai_model = None
+        
+        print("✅ PDF libraries, templates, and ATS scorer loaded successfully")
+        print("✅ NO external APIs - everything runs locally!")
     
     async def process_resume(
         self,
@@ -266,13 +284,30 @@ class SmartResumeProcessor:
         return '\n'.join(output)
     
     def optimize_summary(self, original_summary: str, target_role: str) -> str:
-        """Enhance summary to naturally mention target role"""
+        """Enhance summary using local AI or rule-based approach - NO API calls"""
         if not original_summary.strip():
             return f"Results-driven professional seeking {target_role} position to leverage technical expertise and deliver impactful solutions."
         
-        # If role not mentioned, add it naturally
+        # Try AI enhancement if model is available
+        if self.ai_model:
+            try:
+                # Use local Hugging Face model to enhance summary
+                prompt = f"Professional {target_role} with {original_summary[:200]}"
+                if len(prompt) > 50:
+                    enhanced = self.ai_model(
+                        prompt,
+                        max_length=100,
+                        min_length=30,
+                        do_sample=False,
+                        num_beams=4
+                    )[0]['summary_text']
+                    return enhanced
+            except Exception as e:
+                print(f"AI enhancement failed, using rule-based: {e}")
+        
+        # Rule-based enhancement (no API needed)
         if target_role.lower() not in original_summary.lower():
-            # Add role mention at the beginning
+            # Add role mention naturally at the beginning
             return f"Accomplished {target_role} with {original_summary[0].lower() + original_summary[1:]}"
         
         return original_summary
