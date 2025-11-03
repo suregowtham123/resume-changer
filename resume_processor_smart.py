@@ -8,6 +8,7 @@ from ats_scorer import ATSScorer
 from ats_scorer_advanced import AdvancedATSScorer
 from resume_templates import ResumeTemplates
 from template_selector import TemplateSelector
+from language_converter import LanguageConverter
 
 class SmartResumeProcessor:
     """Process resumes with templates and advanced ATS scoring - NO API calls"""
@@ -19,6 +20,7 @@ class SmartResumeProcessor:
         self.advanced_scorer = AdvancedATSScorer()
         self.templates = ResumeTemplates()
         self.template_selector = TemplateSelector()
+        self.language_converter = LanguageConverter()
         
         # Try to load local Hugging Face model (optional)
         self.ai_model = None
@@ -44,7 +46,9 @@ class SmartResumeProcessor:
         resume_path: str,
         target_role: str,
         target_skills: List[str],
-        template_choice: str = "auto"
+        template_choice: str = "auto",
+        source_lang: str = "en",
+        target_lang: str = "en"
     ) -> Dict:
         # Extract text with structure
         original_text, structure = self.extract_text_with_structure(resume_path)
@@ -68,6 +72,22 @@ class SmartResumeProcessor:
             target_role,
             target_skills
         )
+        
+        # Apply language conversion if needed
+        if source_lang != target_lang and self.language_converter.is_available():
+            print(f"\n🌐 Language conversion requested: {source_lang} → {target_lang}")
+            structure = self.language_converter.translate_resume_structure(
+                structure,
+                source_lang,
+                target_lang,
+                preserve_sections=['Contact', 'Education']  # Keep these as-is
+            )
+            # Also translate role and skills
+            target_role = self.language_converter.translate_text(target_role, source_lang, target_lang)
+            matched_skills = [
+                self.language_converter.translate_text(skill, source_lang, target_lang)
+                for skill in matched_skills
+            ]
         
         # Optimize content with template
         modified_text = self.optimize_with_template(
@@ -114,7 +134,12 @@ class SmartResumeProcessor:
             "comparison": comparison,
             "template_used": template['name'],
             "template_comparison": template_comparison,
-            "improvement_explanation": improvement_explanation
+            "improvement_explanation": improvement_explanation,
+            "language_conversion": {
+                "source": source_lang,
+                "target": target_lang,
+                "converted": source_lang != target_lang
+            }
         }
     
     def extract_text_with_structure(self, pdf_path: str) -> Tuple[str, Dict]:
