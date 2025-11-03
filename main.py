@@ -68,10 +68,12 @@ async def process_resume(
         if result.get("original_analysis"):
             response_data["original_grade"] = result["original_analysis"].get("grade", "N/A")
             response_data["original_feedback"] = result["original_analysis"].get("feedback", [])[:5]  # First 5 items
+            response_data["original_breakdown"] = result["original_analysis"].get("breakdown", {})
         
         if result.get("optimized_analysis"):
             response_data["optimized_grade"] = result["optimized_analysis"].get("grade", "N/A")
             response_data["optimized_feedback"] = result["optimized_analysis"].get("feedback", [])[:5]
+            response_data["optimized_breakdown"] = result["optimized_analysis"].get("breakdown", {})
         
         if result.get("comparison"):
             response_data["improvement"] = result["comparison"].get("score_improvement", 0)
@@ -79,6 +81,23 @@ async def process_resume(
         
         if result.get("template_used"):
             response_data["template_used"] = result["template_used"]
+        
+        # Add template comparison (which templates were tested)
+        if result.get("template_comparison"):
+            comp = result["template_comparison"]
+            response_data["template_analysis"] = {
+                "best_template": comp.get("best_template"),
+                "best_score": comp.get("best_score"),
+                "all_scores": {k: v["score"] for k, v in comp.get("all_templates", {}).items()},
+                "recommendation": comp.get("recommendation")
+            }
+        
+        # Add improvement explanation
+        if result.get("improvement_explanation"):
+            exp = result["improvement_explanation"]
+            response_data["improvements_made"] = exp.get("improvements_made", [])
+            response_data["remaining_issues"] = exp.get("remaining_issues", [])
+            response_data["total_improvement"] = exp.get("total_improvement", "+0.0 points")
         
         return JSONResponse(content=response_data)
     

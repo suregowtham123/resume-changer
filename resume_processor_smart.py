@@ -7,6 +7,7 @@ from pdf_generator import PDFGenerator
 from ats_scorer import ATSScorer
 from ats_scorer_advanced import AdvancedATSScorer
 from resume_templates import ResumeTemplates
+from template_selector import TemplateSelector
 
 class SmartResumeProcessor:
     """Process resumes with templates and advanced ATS scoring - NO API calls"""
@@ -17,6 +18,7 @@ class SmartResumeProcessor:
         self.ats_scorer = ATSScorer()
         self.advanced_scorer = AdvancedATSScorer()
         self.templates = ResumeTemplates()
+        self.template_selector = TemplateSelector()
         
         # Try to load local Hugging Face model (optional)
         self.ai_model = None
@@ -58,8 +60,14 @@ class SmartResumeProcessor:
         # Find matched skills from the resume
         matched_skills = self.find_matching_skills(original_text, target_skills)
         
-        # Get best template for this role
-        template = self.templates.get_template(target_role, template_choice)
+        # Intelligently select best template by testing all options
+        print("\n🔍 Analyzing all templates to find the best fit...")
+        template, best_template_id, template_comparison = self.template_selector.select_best_template(
+            original_text,
+            structure,
+            target_role,
+            target_skills
+        )
         
         # Optimize content with template
         modified_text = self.optimize_with_template(
@@ -80,6 +88,13 @@ class SmartResumeProcessor:
         # Generate comparison
         comparison = self.advanced_scorer.compare_scores(original_analysis, optimized_analysis)
         
+        # Explain improvements in detail
+        improvement_explanation = self.template_selector.explain_improvements_needed(
+            original_analysis,
+            optimized_analysis,
+            template['name']
+        )
+        
         output_filename = f"optimized_{Path(resume_path).stem}.pdf"
         output_path = Path("outputs") / output_filename
         
@@ -97,7 +112,9 @@ class SmartResumeProcessor:
             "original_analysis": original_analysis,
             "optimized_analysis": optimized_analysis,
             "comparison": comparison,
-            "template_used": template['name']
+            "template_used": template['name'],
+            "template_comparison": template_comparison,
+            "improvement_explanation": improvement_explanation
         }
     
     def extract_text_with_structure(self, pdf_path: str) -> Tuple[str, Dict]:
