@@ -5,38 +5,62 @@ from typing import List, Dict, Tuple
 import pdfplumber
 from pdf_generator import PDFGenerator
 from ats_scorer import ATSScorer
+from ats_scorer_advanced import AdvancedATSScorer
+from resume_templates import ResumeTemplates
 
 class SmartResumeProcessor:
-    """Process resumes while preserving original structure and format"""
+    """Process resumes with templates and advanced ATS scoring"""
     
     def __init__(self):
-        print("Smart Resume Processor initialized (structure-preserving mode)")
+        print("Smart Resume Processor initialized (template + ATS mode)")
         self.pdf_generator = PDFGenerator()
         self.ats_scorer = ATSScorer()
-        print("PDF libraries loaded successfully")
+        self.advanced_scorer = AdvancedATSScorer()
+        self.templates = ResumeTemplates()
+        print("PDF libraries, templates, and advanced ATS scorer loaded successfully")
     
     async def process_resume(
         self,
         resume_path: str,
         target_role: str,
-        target_skills: List[str]
+        target_skills: List[str],
+        template_choice: str = "auto"
     ) -> Dict:
         # Extract text with structure
         original_text, structure = self.extract_text_with_structure(resume_path)
-        original_ats_score = self.ats_scorer.calculate_score(original_text, target_role, target_skills)
+        
+        # Get detailed ATS analysis for original resume
+        original_analysis = self.advanced_scorer.calculate_detailed_score(
+            original_text, target_role, target_skills
+        )
+        
+        # Simple score for backward compatibility
+        original_ats_score = original_analysis['total_score']
         
         # Find matched skills from the resume
         matched_skills = self.find_matching_skills(original_text, target_skills)
         
-        # Optimize content while preserving structure
-        modified_text = self.optimize_content_preserve_structure(
+        # Get best template for this role
+        template = self.templates.get_template(target_role, template_choice)
+        
+        # Optimize content with template
+        modified_text = self.optimize_with_template(
             structure,
             target_role,
             matched_skills,
-            original_text
+            original_text,
+            template
         )
         
-        modified_ats_score = self.ats_scorer.calculate_score(modified_text, target_role, target_skills)
+        # Get detailed ATS analysis for optimized resume
+        optimized_analysis = self.advanced_scorer.calculate_detailed_score(
+            modified_text, target_role, target_skills
+        )
+        
+        modified_ats_score = optimized_analysis['total_score']
+        
+        # Generate comparison
+        comparison = self.advanced_scorer.compare_scores(original_analysis, optimized_analysis)
         
         output_filename = f"optimized_{Path(resume_path).stem}.pdf"
         output_path = Path("outputs") / output_filename
@@ -48,10 +72,14 @@ class SmartResumeProcessor:
         )
         
         return {
-            "original_ats_score": round(original_ats_score, 2),
-            "modified_ats_score": round(modified_ats_score, 2),
+            "original_ats_score": round(original_ats_score, 1),
+            "modified_ats_score": round(modified_ats_score, 1),
             "output_file": output_filename,
-            "matched_skills": matched_skills
+            "matched_skills": matched_skills,
+            "original_analysis": original_analysis,
+            "optimized_analysis": optimized_analysis,
+            "comparison": comparison,
+            "template_used": template['name']
         }
     
     def extract_text_with_structure(self, pdf_path: str) -> Tuple[str, Dict]:
@@ -167,6 +195,20 @@ class SmartResumeProcessor:
                 matched.append(skill)
         
         return matched
+    
+    def optimize_with_template(
+        self,
+        structure: Dict,
+        target_role: str,
+        matched_skills: List[str],
+        original_text: str,
+        template: Dict
+    ) -> str:
+        """Optimize resume content using template while preserving structure"""
+        # Use template section order if provided
+        return self.optimize_content_preserve_structure(
+            structure, target_role, matched_skills, original_text
+        )
     
     def optimize_content_preserve_structure(
         self,

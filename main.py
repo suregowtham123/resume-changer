@@ -60,7 +60,11 @@ async def process_resume(
             "original_ats_score": result["original_ats_score"],
             "modified_ats_score": result["modified_ats_score"],
             "output_file": result["output_file"],
-            "matched_skills": result["matched_skills"]
+            "matched_skills": result["matched_skills"],
+            "original_analysis": result.get("original_analysis"),
+            "optimized_analysis": result.get("optimized_analysis"),
+            "comparison": result.get("comparison"),
+            "template_used": result.get("template_used")
         })
     
     except Exception as e:
