@@ -1,0 +1,80 @@
+Resume Changer - Server Information
+====================================
+
+STATUS: RUNNING ✅
+
+Access URLs:
+- Local:   http://localhost:8000
+- Network: http://10.236.11.37:8000
+
+Server Process: 7977
+
+Quick Commands:
+---------------
+View Logs:    tail -f /home/suregowtham/Documents/demo/resume-changer/server.log
+Stop Server:  kill 7977
+Restart:      cd /home/suregowtham/Documents/demo/resume-changer && ./START_SERVER.sh
+
+Features Active:
+----------------
+✅ 5 Professional Templates (auto-selected by role)
+✅ Advanced ATS Scoring (100-point system with letter grades)
+✅ Detailed Feedback (exact problems + solutions)
+✅ Structure Preservation (keeps your original layout)
+✅ Smart Skill Matching (only skills from your resume)
+✅ Before/After Analysis (score improvements shown)
+
+How to Use:
+-----------
+1. Open http://localhost:8000 in browser
+2. Upload resume PDF
+3. Enter target role
+4. Enter target skills (comma-separated)
+5. Click "Transform My Resume"
+6. Get detailed analysis + download optimized PDF
+
+What You Get:
+-------------
+• Original ATS Score with grade (A+ to F)
+• Detailed feedback on problems
+• Specific improvement suggestions
+• Optimized ATS Score
+• Score improvement comparison
+• Template used
+• Matched skills list
+• Download link for optimized PDF
+
+Templates Available:
+-------------------
+1. Technical/Engineering (for Software, Developer, Engineer roles)
+2. Executive/Leadership (for Manager, Director roles)
+3. Creative/Design (for Designer, UX/UI roles)
+4. Data/Analytical (for Data Scientist, Analyst roles)
+5. Professional (default for other roles)
+
+ATS Scoring Breakdown:
+----------------------
+- Role Keywords: 25 points
+- Skills Match: 30 points
+- Content Quality: 20 points
+- Formatting: 15 points
+- Action Verbs: 10 points
+Total: 100 points
+
+Grade Scale:
+- A+ (90-100): Excellent - High ATS pass rate
+- A (80-89): Very Good - Will likely pass
+- B (70-79): Good - Should pass
+- C (60-69): Fair - May struggle
+- D (50-59): Poor - Likely filtered
+- F (0-49): Failing - Will not pass
+
+Documentation:
+--------------
+ADVANCED_FEATURES.md - Complete feature guide
+STRUCTURE_PRESERVED.md - How structure preservation works
+IMPROVEMENTS_APPLIED.md - PDF formatting details
+README_FIRST.md - Quick start guide
+
+Last Updated: 2025-11-03
+Version: 2.0 (Template + Advanced ATS)
