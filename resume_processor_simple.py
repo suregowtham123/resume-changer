@@ -116,18 +116,26 @@ class ResumeProcessor:
         """Simple text modification without AI"""
         sections = self.parse_resume_sections(original_text)
         
-        # Add target role at the top
+        # Enhance summary/objective to mention target role naturally
         if "summary" in sections or "objective" in sections:
             summary_key = "summary" if "summary" in sections else "objective"
-            original_summary = sections[summary_key]
-            # Simple enhancement: add role mention
-            enhanced_summary = f"Aspiring {target_role}. " + original_summary
+            original_summary = sections[summary_key].strip()
+            
+            # Only enhance if it doesn't already mention the role
+            if target_role.lower() not in original_summary.lower():
+                # Add role mention naturally at the beginning
+                enhanced_summary = f"Results-driven {target_role} with {original_summary[0].lower() + original_summary[1:]}"
+            else:
+                enhanced_summary = original_summary
+            
             sections[summary_key] = enhanced_summary
+        else:
+            # Create a professional summary if none exists
+            sections["summary"] = f"Motivated {target_role} with strong expertise in {', '.join(matched_skills[:3]) if matched_skills else 'multiple technologies'}. Seeking to leverage skills and experience to drive success."
         
-        # Update skills section
+        # Update skills section with matched skills only
         if matched_skills:
-            skills_section = "SKILLS\n" + ", ".join(matched_skills)
-            sections["skills"] = skills_section
+            sections["skills"] = ", ".join(matched_skills)
         
         modified_text = self.reconstruct_resume(sections, target_role)
         return modified_text
@@ -171,21 +179,28 @@ class ResumeProcessor:
     def reconstruct_resume(self, sections: Dict[str, str], target_role: str) -> str:
         output = []
         
+        # Add header (name and contact info) without any extra formatting
         if "header" in sections:
-            output.append(sections["header"])
+            header_content = sections["header"].strip()
+            output.append(header_content)
         
-        output.append(f"\nTARGET ROLE: {target_role}\n")
-        
+        # Add sections in professional order without repeating section names
         section_order = ["summary", "objective", "skills", "experience", "projects", "education", "certifications"]
         
         for section_name in section_order:
             if section_name in sections:
-                output.append(f"\n{section_name.upper()}")
-                output.append(sections[section_name])
+                content = sections[section_name].strip()
+                # Only add section header if content doesn't already have it
+                if not content.upper().startswith(section_name.upper()):
+                    output.append(f"\n{section_name.upper()}")
+                output.append(content)
         
+        # Add any remaining sections
         for section_name, content in sections.items():
             if section_name not in section_order and section_name != "header":
-                output.append(f"\n{section_name.upper()}")
+                content = content.strip()
+                if not content.upper().startswith(section_name.upper()):
+                    output.append(f"\n{section_name.upper()}")
                 output.append(content)
         
         return "\n".join(output)
