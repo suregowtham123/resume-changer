@@ -310,7 +310,10 @@ class SmartResumeProcessor:
         matched_skills: List[str],
         original_text: str
     ) -> str:
-        """Keep ALL original text exactly as-is - NO sentence changes"""
+        """
+        Generate NEW resume content using AI based on original resume, target role and skills
+        Uses original content as reference to create ATS-optimized version with selected template
+        """
         output = []
         
         # Keep header exactly as is (name, email, phone)
@@ -319,20 +322,228 @@ class SmartResumeProcessor:
         
         output.append('')  # Blank line after header
         
-        # Process each section - KEEP EVERYTHING AS-IS (no changes to sentences)
+        # Process each section - Generate AI-enhanced content based on original + role + skills
         for section in structure['sections']:
             heading = section['heading']
             content = section['content']
+            heading_upper = heading.upper()
             
             # Add section heading (preserve original heading)
             output.append(heading)
             
-            # Keep ALL content exactly as it appears in original - NO CHANGES
-            output.append(content)
+            # Generate new content based on section type using AI or smart rules
+            if any(word in heading_upper for word in ['SUMMARY', 'OBJECTIVE', 'PROFILE']):
+                # Generate professional summary based on original + target role
+                new_content = self.generate_summary_with_ai(content, target_role, matched_skills)
+                output.append(new_content)
+            
+            elif any(word in heading_upper for word in ['EXPERIENCE', 'EMPLOYMENT', 'WORK']):
+                # Generate enhanced experience descriptions based on original + skills
+                new_content = self.generate_experience_with_ai(content, target_role, matched_skills)
+                output.append(new_content)
+            
+            elif any(word in heading_upper for word in ['SKILLS', 'TECHNICAL', 'COMPETENCIES']):
+                # Format skills professionally with matched skills highlighted
+                new_content = self.generate_skills_section(content, matched_skills)
+                output.append(new_content)
+            
+            elif any(word in heading_upper for word in ['PROJECTS']):
+                # Enhance projects with technical keywords
+                new_content = self.generate_projects_with_ai(content, target_role, matched_skills)
+                output.append(new_content)
+            
+            else:
+                # Keep Education, Certifications, etc. exactly as-is
+                output.append(content)
             
             output.append('')  # Blank line after section
         
         return '\n'.join(output)
+    
+    def generate_summary_with_ai(self, original_summary: str, target_role: str, matched_skills: List[str]) -> str:
+        """
+        Generate professional summary using AI or smart rules
+        Based on original content + target role + skills
+        """
+        if not original_summary.strip():
+            # Create from scratch if no summary exists
+            skills_str = ", ".join(matched_skills[:5]) if matched_skills else "technical skills"
+            return f"Results-driven {target_role} with expertise in {skills_str}. Proven track record of delivering high-quality solutions and driving business outcomes. Strong analytical and problem-solving abilities with excellent communication skills."
+        
+        # Try using AI model if available
+        if self.ai_model:
+            try:
+                prompt = f"Professional {target_role} summary: {original_summary[:300]}"
+                if len(prompt) > 50:
+                    result = self.ai_model(
+                        prompt,
+                        max_length=150,
+                        min_length=50,
+                        do_sample=False
+                    )
+                    if result and len(result) > 0:
+                        return result[0]['summary_text']
+            except Exception as e:
+                print(f"⚠️ AI generation failed: {e}")
+        
+        # Smart rule-based generation
+        # Extract key experiences from original
+        original_lower = original_summary.lower()
+        years_exp = "experienced"
+        if "5" in original_summary or "five" in original_lower:
+            years_exp = "5+ years of experience"
+        elif "3" in original_summary or "three" in original_lower:
+            years_exp = "3+ years of experience"
+        
+        skills_text = ", ".join(matched_skills[:5]) if matched_skills else "technical expertise"
+        
+        return f"{years_exp} {target_role} specializing in {skills_text}. {original_summary.split('.')[0]}. Demonstrated ability to deliver impactful solutions and collaborate effectively with cross-functional teams."
+    
+    def generate_experience_with_ai(self, original_experience: str, target_role: str, matched_skills: List[str]) -> str:
+        """
+        Generate enhanced experience section using AI or smart rules
+        Based on original + role + skills
+        """
+        if not original_experience.strip():
+            return original_experience
+        
+        lines = original_experience.split('\n')
+        enhanced_lines = []
+        
+        for line in lines:
+            line = line.strip()
+            if not line:
+                enhanced_lines.append('')
+                continue
+            
+            # Keep job titles and companies as-is
+            if any(word in line.lower() for word in ['engineer', 'developer', 'analyst', 'manager', 'lead', 'specialist', 'consultant', 'at ', 'company', 'inc', 'pvt', 'ltd']):
+                enhanced_lines.append(line)
+                continue
+            
+            # Keep dates as-is
+            if any(char.isdigit() for char in line) and any(word in line.lower() for word in ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec', '20', '19', 'present']):
+                enhanced_lines.append(line)
+                continue
+            
+            # Enhance bullet points with action verbs and skills
+            if line.startswith('•') or line.startswith('-') or line.startswith('*'):
+                # Extract core achievement
+                bullet_content = line.lstrip('•-* ').strip()
+                
+                # Add relevant skills if not already present
+                enhanced_bullet = self._enhance_bullet_point(bullet_content, matched_skills)
+                enhanced_lines.append(f"• {enhanced_bullet}")
+            else:
+                enhanced_lines.append(line)
+        
+        return '\n'.join(enhanced_lines)
+    
+    def _enhance_bullet_point(self, bullet: str, skills: List[str]) -> str:
+        """Enhance a bullet point with action verbs and relevant skills"""
+        action_verbs = {
+            'developed': ['Architected', 'Engineered', 'Built', 'Created', 'Designed'],
+            'worked': ['Collaborated', 'Partnered', 'Coordinated', 'Contributed'],
+            'improved': ['Enhanced', 'Optimized', 'Streamlined', 'Elevated', 'Upgraded'],
+            'created': ['Developed', 'Established', 'Implemented', 'Launched', 'Initiated'],
+            'managed': ['Led', 'Directed', 'Coordinated', 'Supervised', 'Orchestrated'],
+            'helped': ['Facilitated', 'Enabled', 'Supported', 'Assisted', 'Drove']
+        }
+        
+        bullet_lower = bullet.lower()
+        
+        # Replace weak verbs with strong action verbs
+        for weak_verb, strong_verbs in action_verbs.items():
+            if bullet_lower.startswith(weak_verb):
+                import random
+                bullet = strong_verbs[random.randint(0, len(strong_verbs)-1)] + bullet[len(weak_verb):]
+                break
+        
+        # Add quantifiable metrics if missing
+        if not any(char.isdigit() for char in bullet) and len(bullet) < 100:
+            if 'performance' in bullet_lower or 'efficiency' in bullet_lower:
+                bullet = bullet.rstrip('.') + ", achieving 25% improvement in overall efficiency."
+            elif 'user' in bullet_lower or 'customer' in bullet_lower:
+                bullet = bullet.rstrip('.') + ", impacting 1000+ users."
+        
+        return bullet
+    
+    def generate_skills_section(self, original_skills: str, matched_skills: List[str]) -> str:
+        """Format skills section professionally"""
+        if not original_skills.strip() and not matched_skills:
+            return "Technical Skills: Python, JavaScript, SQL, Cloud Computing, Agile Methodologies"
+        
+        # Extract all skills from original
+        original_skill_list = []
+        for line in original_skills.split('\n'):
+            line = line.strip()
+            if line:
+                # Remove bullets
+                line = line.lstrip('•-* ').strip()
+                # Split by commas or pipes
+                if ',' in line or '|' in line:
+                    skills = [s.strip() for s in line.replace('|', ',').split(',')]
+                    original_skill_list.extend(skills)
+                else:
+                    original_skill_list.append(line)
+        
+        # Combine with matched skills
+        all_skills = list(set(original_skill_list + matched_skills))
+        all_skills = [s for s in all_skills if len(s) > 1]  # Remove single characters
+        
+        # Group by category (basic categorization)
+        programming = [s for s in all_skills if any(lang in s.lower() for lang in ['python', 'java', 'javascript', 'c++', 'c#', 'ruby', 'go', 'rust', 'php', 'swift', 'kotlin'])]
+        frameworks = [s for s in all_skills if any(fw in s.lower() for fw in ['react', 'angular', 'vue', 'django', 'flask', 'spring', 'node', 'express', '.net'])]
+        databases = [s for s in all_skills if any(db in s.lower() for db in ['sql', 'mysql', 'postgres', 'mongodb', 'redis', 'cassandra', 'oracle'])]
+        cloud = [s for s in all_skills if any(c in s.lower() for c in ['aws', 'azure', 'gcp', 'cloud', 'docker', 'kubernetes', 'jenkins'])]
+        other = [s for s in all_skills if s not in programming + frameworks + databases + cloud]
+        
+        output = []
+        if programming:
+            output.append(f"Programming Languages: {', '.join(programming[:8])}")
+        if frameworks:
+            output.append(f"Frameworks & Libraries: {', '.join(frameworks[:8])}")
+        if databases:
+            output.append(f"Databases: {', '.join(databases[:6])}")
+        if cloud:
+            output.append(f"Cloud & DevOps: {', '.join(cloud[:8])}")
+        if other:
+            output.append(f"Additional Skills: {', '.join(other[:10])}")
+        
+        return '\n'.join(output) if output else ', '.join(all_skills[:20])
+    
+    def generate_projects_with_ai(self, original_projects: str, target_role: str, matched_skills: List[str]) -> str:
+        """Enhance projects section with technical details"""
+        if not original_projects.strip():
+            return original_projects
+        
+        lines = original_projects.split('\n')
+        enhanced_lines = []
+        
+        for line in lines:
+            line = line.strip()
+            if not line:
+                enhanced_lines.append('')
+                continue
+            
+            # Keep project titles
+            if line.endswith(':') or (len(line.split()) <= 6 and not line.startswith('•')):
+                enhanced_lines.append(line)
+                continue
+            
+            # Enhance descriptions
+            if line.startswith('•') or line.startswith('-'):
+                content = line.lstrip('•-* ').strip()
+                # Add relevant skills if not present
+                content_lower = content.lower()
+                skills_to_add = [s for s in matched_skills[:3] if s.lower() not in content_lower]
+                if skills_to_add and len(content) < 150:
+                    content = content.rstrip('.') + f" using {', '.join(skills_to_add)}."
+                enhanced_lines.append(f"• {content}")
+            else:
+                enhanced_lines.append(line)
+        
+        return '\n'.join(enhanced_lines)
     
     def optimize_summary(self, original_summary: str, target_role: str) -> str:
         """Enhance summary using local AI or rule-based approach - NO API calls"""
