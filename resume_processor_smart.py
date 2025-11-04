@@ -310,7 +310,7 @@ class SmartResumeProcessor:
         matched_skills: List[str],
         original_text: str
     ) -> str:
-        """Optimize resume content while preserving exact structure"""
+        """Keep ALL original text exactly as-is - NO sentence changes"""
         output = []
         
         # Keep header exactly as is (name, email, phone)
@@ -319,7 +319,7 @@ class SmartResumeProcessor:
         
         output.append('')  # Blank line after header
         
-        # Process each section
+        # Process each section - KEEP EVERYTHING AS-IS (no changes to sentences)
         for section in structure['sections']:
             heading = section['heading']
             content = section['content']
@@ -327,32 +327,8 @@ class SmartResumeProcessor:
             # Add section heading (preserve original heading)
             output.append(heading)
             
-            # Optimize content based on section type
-            heading_upper = heading.upper()
-            
-            if any(word in heading_upper for word in ['SUMMARY', 'OBJECTIVE', 'PROFILE']):
-                # Enhance summary to mention role
-                optimized_content = self.optimize_summary(content, target_role)
-                output.append(optimized_content)
-            
-            elif any(word in heading_upper for word in ['SKILLS', 'TECHNICAL', 'COMPETENCIES']):
-                # Show only matched skills from original
-                optimized_content = self.optimize_skills(content, matched_skills, original_text)
-                output.append(optimized_content)
-            
-            elif any(word in heading_upper for word in ['EXPERIENCE', 'EMPLOYMENT', 'WORK']):
-                # Enhance experience to highlight relevant points
-                optimized_content = self.optimize_experience(content, target_role, matched_skills)
-                output.append(optimized_content)
-            
-            elif any(word in heading_upper for word in ['PROJECTS']):
-                # Highlight projects relevant to role
-                optimized_content = self.optimize_projects(content, target_role, matched_skills)
-                output.append(optimized_content)
-            
-            else:
-                # Keep other sections as is (Education, Certifications, etc.)
-                output.append(content)
+            # Keep ALL content exactly as it appears in original - NO CHANGES
+            output.append(content)
             
             output.append('')  # Blank line after section
         
