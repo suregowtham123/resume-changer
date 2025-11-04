@@ -46,19 +46,28 @@ class WordExporter:
                 if not line:
                     continue
                 
+                # Skip TARGET ROLE line
+                if line.startswith('TARGET ROLE:'):
+                    continue
+                
                 line_upper = line.upper()
                 
-                # Check if section header
+                # Clean line - ensure proper spacing
+                import re
+                line = re.sub(r'\s+', ' ', line)  # Multiple spaces to single space
+                
+                # Check if section header - ONLY bold these
                 if self._is_section_header(line_upper):
                     is_header = False
-                    # Add section heading
+                    # Add section heading - ONLY place with bold
                     heading = doc.add_paragraph()
                     heading.alignment = WD_ALIGN_PARAGRAPH.LEFT
                     run = heading.add_run(line.upper())
                     run.font.size = Pt(12)
-                    run.font.bold = True
+                    run.font.bold = True  # Only headers are bold
                     run.font.color.rgb = RGBColor(44, 62, 80)  # Dark blue
-                    heading.space_after = Pt(6)
+                    heading.space_after = Pt(8)
+                    heading.space_before = Pt(12)
                 
                 # First line is name
                 elif is_first_line and is_header:
@@ -67,7 +76,7 @@ class WordExporter:
                     run = name_para.add_run(line)
                     run.font.size = Pt(18)
                     run.font.bold = True
-                    name_para.space_after = Pt(4)
+                    name_para.space_after = Pt(6)
                     is_first_line = False
                 
                 # Contact info
@@ -77,15 +86,24 @@ class WordExporter:
                     run = contact_para.add_run(line)
                     run.font.size = Pt(10)
                     run.font.color.rgb = RGBColor(85, 85, 85)  # Gray
-                    contact_para.space_after = Pt(2)
+                    contact_para.space_after = Pt(4)
                 
-                # Regular content
+                # Regular content - NO BOLD, NO HIGHLIGHTING
                 else:
                     is_header = False
                     para = doc.add_paragraph()
+                    # Check if bullet point
+                    if line.startswith('•') or line.startswith('-') or line.startswith('*'):
+                        para.paragraph_format.left_indent = Pt(20)
+                        para.paragraph_format.first_line_indent = Pt(-10)
+                    
                     run = para.add_run(line)
                     run.font.size = Pt(10)
-                    para.space_after = Pt(4)
+                    run.font.name = 'Calibri'
+                    run.font.color.rgb = RGBColor(0, 0, 0)  # Black text
+                    # NO BOLD - regular text should not be bold
+                    para.space_after = Pt(6)
+                    para.space_before = Pt(2)
             
             # Save document
             doc.save(output_path)
@@ -97,12 +115,14 @@ class WordExporter:
             return False
     
     def _is_section_header(self, line: str) -> bool:
-        """Check if line is a section header"""
+        """Check if line is a section header - EXACT match only"""
         headers = [
-            'SUMMARY', 'PROFESSIONAL SUMMARY', 'OBJECTIVE', 'PROFILE',
-            'EXPERIENCE', 'WORK EXPERIENCE', 'EMPLOYMENT',
-            'EDUCATION', 'ACADEMIC', 'QUALIFICATIONS',
-            'SKILLS', 'TECHNICAL SKILLS', 'COMPETENCIES',
-            'PROJECTS', 'CERTIFICATIONS', 'ACHIEVEMENTS'
+            'SUMMARY', 'PROFESSIONAL SUMMARY', 'OBJECTIVE', 'CAREER OBJECTIVE', 'PROFILE',
+            'EXPERIENCE', 'WORK EXPERIENCE', 'PROFESSIONAL EXPERIENCE', 'EMPLOYMENT HISTORY', 'EMPLOYMENT',
+            'EDUCATION', 'ACADEMIC BACKGROUND', 'ACADEMIC', 'QUALIFICATIONS',
+            'SKILLS', 'TECHNICAL SKILLS', 'CORE COMPETENCIES', 'CORE SKILLS', 'COMPETENCIES',
+            'PROJECTS', 'KEY PROJECTS', 'PERSONAL PROJECTS',
+            'CERTIFICATIONS', 'CERTIFICATES', 'ACHIEVEMENTS', 'AWARDS'
         ]
-        return any(header in line for header in headers)
+        # Exact match - line must be exactly one of these headers
+        return line.strip() in headers
