@@ -3,20 +3,30 @@ import re
 from pathlib import Path
 from typing import List, Dict, Tuple
 import pdfplumber
-from pdf_generator import PDFGenerator
+try:
+    from pdf_generator_pro import ProfessionalPDFGenerator as PDFGenerator
+except ImportError:
+    from pdf_generator import PDFGenerator
 from ats_scorer import ATSScorer
 from ats_scorer_advanced import AdvancedATSScorer
 from resume_templates import ResumeTemplates
 from template_selector import TemplateSelector
-from language_converter import LanguageConverter
-
-# Try to import Word exporter
 try:
-    from word_exporter import WordExporter
+    from language_converter_simple import SimpleLanguageConverter as LanguageConverter
+except ImportError:
+    from language_converter import LanguageConverter
+
+# Try to import Word exporter (professional version first)
+try:
+    from word_exporter_pro import ProfessionalWordExporter as WordExporter
     WORD_AVAILABLE = True
 except ImportError:
-    WORD_AVAILABLE = False
-    print("⚠️ Word exporter not available")
+    try:
+        from word_exporter import WordExporter
+        WORD_AVAILABLE = True
+    except ImportError:
+        WORD_AVAILABLE = False
+        print("⚠️ Word exporter not available")
 
 class SmartResumeProcessor:
     """Process resumes with templates and advanced ATS scoring - NO API calls"""
@@ -37,21 +47,30 @@ class SmartResumeProcessor:
         else:
             self.word_exporter = None
         
-        # Try to load local Hugging Face model (optional)
-        self.ai_model = None
+        # Initialize LLM rewriting (Groq API + local fallback)
+        self.llm_rewriter = None
+        self.use_groq = False
+        
         try:
-            print("Attempting to load local Hugging Face model...")
-            from transformers import pipeline, AutoTokenizer, AutoModelForSeq2SeqLM
+            from groq_llm_integration import GroqLLMRewriter, LocalLLMRewriter
             
-            # Use smaller, faster model for summary enhancement
-            model_name = "facebook/bart-large-cnn"
-            self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-            self.model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
-            self.ai_model = pipeline("summarization", model=self.model, tokenizer=self.tokenizer)
-            print("✅ Local Hugging Face model loaded successfully!")
-        except Exception as e:
-            print(f"⚠️ Could not load AI model (will use rule-based optimization): {e}")
-            self.ai_model = None
+            # Try Groq API first (fast, free, high quality)
+            self.llm_rewriter = GroqLLMRewriter()
+            if self.llm_rewriter.available:
+                self.use_groq = True
+                print("✅ Groq API ready (Llama-3-70B) - Fast LLM rewriting enabled!")
+            else:
+                # Fallback to local small model
+                print("⚠️ Groq API not configured, trying local LLM...")
+                self.llm_rewriter = LocalLLMRewriter()
+                if self.llm_rewriter.available:
+                    print("✅ Local LLM loaded as fallback")
+                else:
+                    print("⚠️ No LLM available - will use template-based optimization")
+                    self.llm_rewriter = None
+        except ImportError:
+            print("⚠️ LLM modules not found - using template-based optimization")
+            self.llm_rewriter = None
         
         print("✅ PDF libraries, templates, and ATS scorer loaded successfully")
         print("✅ NO external APIs - everything runs locally!")
@@ -104,14 +123,30 @@ class SmartResumeProcessor:
                 for skill in matched_skills
             ]
         
-        # Optimize content with template
-        modified_text = self.optimize_with_template(
-            structure,
-            target_role,
-            matched_skills,
-            original_text,
-            template
-        )
+        # Optimize content - try LLM first, fall back to template
+        if self.llm_rewriter and self.llm_rewriter.available:
+            print(f"\n🤖 Using LLM for resume rewriting...")
+            llm_result = self.llm_rewriter.rewrite_resume(
+                original_text,
+                target_role,
+                matched_skills,
+                preserve_structure=True
+            )
+            
+            if llm_result["success"]:
+                modified_text = llm_result["rewritten_text"]
+                print(f"✅ LLM rewrite completed using: {llm_result.get('model', 'Unknown')}")
+            else:
+                print(f"⚠️ LLM rewrite failed: {llm_result.get('error', 'Unknown')}")
+                print("   Falling back to template-based optimization...")
+                modified_text = self.optimize_with_template(
+                    structure, target_role, matched_skills, original_text, template
+                )
+        else:
+            # Use template-based optimization
+            modified_text = self.optimize_with_template(
+                structure, target_role, matched_skills, original_text, template
+            )
         
         # Get detailed ATS analysis for optimized resume
         optimized_analysis = self.advanced_scorer.calculate_detailed_score(
@@ -140,7 +175,7 @@ class SmartResumeProcessor:
             original_pdf_path=resume_path
         )
         
-        # Generate Word file as well
+        # Generate Word file
         word_filename = None
         if self.word_exporter:
             word_filename = f"optimized_{Path(resume_path).stem}.docx"
@@ -156,11 +191,45 @@ class SmartResumeProcessor:
                 print(f"⚠️ Could not generate Word file: {e}")
                 word_filename = None
         
+        # Generate JPG and PNG from PDF
+        jpg_filename = None
+        png_filename = None
+        try:
+            from pdf2image import convert_from_path
+            from PIL import Image
+            
+            # Convert first page of PDF to image
+            images = convert_from_path(str(output_path), dpi=300, first_page=1, last_page=1)
+            
+            if images:
+                base_name = f"optimized_{Path(resume_path).stem}"
+                
+                # Save as JPG
+                jpg_filename = f"{base_name}.jpg"
+                jpg_path = Path("outputs") / jpg_filename
+                images[0].save(jpg_path, 'JPEG', quality=95, optimize=True)
+                print(f"✅ JPG file generated: {jpg_filename}")
+                
+                # Save as PNG
+                png_filename = f"{base_name}.png"
+                png_path = Path("outputs") / png_filename
+                images[0].save(png_path, 'PNG', optimize=True)
+                print(f"✅ PNG file generated: {png_filename}")
+        except ImportError:
+            print("⚠️ pdf2image not installed - JPG/PNG export unavailable")
+            print("   Install with: pip install pdf2image")
+            print("   Also requires: sudo apt-get install poppler-utils")
+        except Exception as e:
+            print(f"⚠️ Could not generate image files: {e}")
+            print("   Make sure poppler-utils is installed: sudo apt-get install poppler-utils")
+        
         return {
             "original_ats_score": round(original_ats_score, 1),
             "modified_ats_score": round(modified_ats_score, 1),
             "output_file": output_filename,
             "word_file": word_filename,
+            "jpg_file": jpg_filename,
+            "png_file": png_filename,
             "matched_skills": matched_skills,
             "original_analysis": original_analysis,
             "optimized_analysis": optimized_analysis,
@@ -370,21 +439,8 @@ class SmartResumeProcessor:
             skills_str = ", ".join(matched_skills[:5]) if matched_skills else "technical skills"
             return f"Results-driven {target_role} with expertise in {skills_str}. Proven track record of delivering high-quality solutions and driving business outcomes. Strong analytical and problem-solving abilities with excellent communication skills."
         
-        # Try using AI model if available
-        if self.ai_model:
-            try:
-                prompt = f"Professional {target_role} summary: {original_summary[:300]}"
-                if len(prompt) > 50:
-                    result = self.ai_model(
-                        prompt,
-                        max_length=150,
-                        min_length=50,
-                        do_sample=False
-                    )
-                    if result and len(result) > 0:
-                        return result[0]['summary_text']
-            except Exception as e:
-                print(f"⚠️ AI generation failed: {e}")
+        # Try using LLM if available (skip for now, use template)
+        # LLM is used for full resume rewriting, not individual sections
         
         # Smart rule-based generation
         # Extract key experiences from original
@@ -550,22 +606,8 @@ class SmartResumeProcessor:
         if not original_summary.strip():
             return f"Results-driven professional seeking {target_role} position to leverage technical expertise and deliver impactful solutions."
         
-        # Try AI enhancement if model is available
-        if self.ai_model:
-            try:
-                # Use local Hugging Face model to enhance summary
-                prompt = f"Professional {target_role} with {original_summary[:200]}"
-                if len(prompt) > 50:
-                    enhanced = self.ai_model(
-                        prompt,
-                        max_length=100,
-                        min_length=30,
-                        do_sample=False,
-                        num_beams=4
-                    )[0]['summary_text']
-                    return enhanced
-            except Exception as e:
-                print(f"AI enhancement failed, using rule-based: {e}")
+        # AI enhancement disabled - using template-based optimization instead
+        # LLM rewriting happens at full resume level, not individual sections
         
         # Rule-based enhancement (no API needed)
         if target_role.lower() not in original_summary.lower():

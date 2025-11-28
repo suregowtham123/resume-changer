@@ -61,9 +61,13 @@ processor = ResumeProcessor()
 
 @app.get("/")
 async def root():
-    # Try to serve dashboard.html if it exists, otherwise fall back to index.html
+    # Try to serve professional dashboard first
+    dashboard_pro_path = Path("static/dashboard_pro.html")
     dashboard_path = Path("static/dashboard.html")
-    if dashboard_path.exists():
+    
+    if dashboard_pro_path.exists():
+        return FileResponse("static/dashboard_pro.html")
+    elif dashboard_path.exists():
         return FileResponse("static/dashboard.html")
     return FileResponse("static/index.html")
 

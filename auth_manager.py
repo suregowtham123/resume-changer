@@ -39,7 +39,7 @@ class AuthManager:
         """Generate 6-digit OTP"""
         return ''.join(random.choices(string.digits, k=6))
     
-    def register_user(self, email: str, password: str) -> Dict:
+    def register_user(self, email: str, password: str, send_email: bool = True) -> Dict:
         """Register a new user"""
         # Check if user already exists
         if email in self.users:
@@ -64,14 +64,34 @@ class AuthManager:
         
         self._save_users()
         
-        # In production, send OTP via email
-        # For demo, return OTP in response
-        return {
+        # Try to send OTP via email
+        email_sent = False
+        email_message = ""
+        
+        if send_email:
+            try:
+                from email_config import email_config
+                if email_config.is_configured():
+                    email_sent, email_message = email_config.send_otp_email(email, otp)
+                else:
+                    email_message = "Email service not configured"
+            except ImportError:
+                email_message = "Email module not available"
+        
+        # Build response
+        response = {
             "success": True,
             "message": "Registration successful. Please verify with OTP.",
-            "otp": otp,  # Remove this in production!
-            "email": email
+            "email": email,
+            "email_sent": email_sent
         }
+        
+        # In demo mode or if email failed, include OTP in response
+        if not email_sent:
+            response["otp"] = otp
+            response["message"] += f" Email sending failed: {email_message}. OTP: {otp}"
+        
+        return response
     
     def verify_otp(self, email: str, otp: str) -> Dict:
         """Verify OTP for user"""
@@ -141,7 +161,7 @@ class AuthManager:
             "email": email
         }
     
-    def resend_otp(self, email: str) -> Dict:
+    def resend_otp(self, email: str, send_email: bool = True) -> Dict:
         """Resend OTP to user"""
         if email not in self.users:
             return {
@@ -165,12 +185,33 @@ class AuthManager:
         user["otp_expires"] = otp_expires
         self._save_users()
         
-        # In production, send OTP via email
-        return {
+        # Try to send OTP via email
+        email_sent = False
+        email_message = ""
+        
+        if send_email:
+            try:
+                from email_config import email_config
+                if email_config.is_configured():
+                    email_sent, email_message = email_config.send_otp_email(email, otp)
+                else:
+                    email_message = "Email service not configured"
+            except ImportError:
+                email_message = "Email module not available"
+        
+        # Build response
+        response = {
             "success": True,
-            "message": "New OTP sent to your email",
-            "otp": otp  # Remove this in production!
+            "message": "New OTP sent to your email" if email_sent else "New OTP generated",
+            "email_sent": email_sent
         }
+        
+        # In demo mode or if email failed, include OTP in response
+        if not email_sent:
+            response["otp"] = otp
+            response["message"] += f" (Email not configured. OTP: {otp})"
+        
+        return response
     
     def add_resume_to_user(self, email: str, resume_data: Dict):
         """Add resume processing record to user"""
